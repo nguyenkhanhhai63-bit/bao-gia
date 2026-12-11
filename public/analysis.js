@@ -46,7 +46,7 @@ function drawHistory(target,key,current,subtitle){
  const tabs=node('div','hist-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Khoảng thời gian');target.append(tabs);
  const body=node('div','hist-body');target.append(body);
  const buttons=[];
- for(const d of [7,14,30,90]){const btn=node('button','hist-tab',d+' ngày');btn.type='button';btn.onclick=()=>draw(d);buttons.push([d,btn]);tabs.append(btn)}
+ for(const d of [1,3,5,7]){const btn=node('button','hist-tab',d+' ngày');btn.type='button';btn.onclick=()=>draw(d);buttons.push([d,btn]);tabs.append(btn)}
  function draw(days){
   buttons.forEach(([d,b])=>b.setAttribute('aria-pressed',String(d===days)));body.replaceChildren();
   const rows=Object.entries(DAILY).sort(([a],[b])=>a.localeCompare(b)).filter(([d,s])=>d>=dayKey(days-1)&&d<=dayKey()&&Number.isFinite(s?.prices?.[key]));
@@ -58,12 +58,12 @@ function drawHistory(target,key,current,subtitle){
   const chart=node('div','hist-chart');chart.append(node('strong','','Biểu đồ biến động giá'));
   const ns='http://www.w3.org/2000/svg';const el=(tag,attrs,text)=>{const e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));if(text!==undefined)e.textContent=text;return e};
   const svg=el('svg',{viewBox:'0 0 420 190',role:'img','aria-label':'Biểu đồ giá theo ngày'});const pad=Math.max((hi-lo)*.12,1),min=lo-pad,max=hi+pad;
-  const y=v=>145-(v-min)*125/(max-min);const x=d=>75+(days-1-Math.round((Date.parse(dayKey())-Date.parse(d))/86400000))*330/(days-1);
+  const y=v=>145-(v-min)*125/(max-min);const x=d=>days===1?240:75+(days-1-Math.round((Date.parse(dayKey())-Date.parse(d))/86400000))*330/(days-1);
   for(let i=0;i<4;i++){const v=min+(max-min)*i/3,yy=y(v);svg.append(el('line',{x1:75,x2:405,y1:yy,y2:yy,stroke:'currentColor',opacity:'.12'}),el('text',{x:68,y:yy+4,'text-anchor':'end',fill:'currentColor','font-size':10},fmt(v)))}
-  for(const n of [days-1,Math.floor((days-1)/2),0]){const d=dayKey(n);svg.append(el('text',{x:x(d),y:170,'text-anchor':n===0?'end':n===days-1?'start':'middle',fill:'currentColor','font-size':10},d.slice(8)+'/'+d.slice(5,7)))}
+  for(const n of new Set([days-1,Math.floor((days-1)/2),0])){const d=dayKey(n);svg.append(el('text',{x:x(d),y:170,'text-anchor':days===1?'middle':n===0?'end':n===days-1?'start':'middle',fill:'currentColor','font-size':10},d.slice(8)+'/'+d.slice(5,7)))}
   const pts=rows.map(([d,s])=>[x(d),y(s.prices[key])]);if(pts.length>1)svg.append(el('polyline',{points:pts.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#2563eb','stroke-width':2.5,'stroke-linejoin':'round'}));pts.forEach(([x,y],i)=>{const dot=el('circle',{cx:x,cy:y,r:3.5,fill:'#2563eb'});dot.append(el('title',{},rows[i][0]+': '+fmt(vals[i])));svg.append(dot)});chart.append(svg);if(rows.length===1)chart.append(node('small','hist-muted','Mới có 1 mốc giá, chưa đủ để xác định xu hướng.'));body.append(chart);
   body.append(node('h3','hist-list-title','Lịch sử cập nhật · '+rows.length+' mốc'));
   const table=node('table','hist-table'),head=node('thead');const hr=node('tr');for(const t of ['Ngày','Giá nhập','Thay đổi'])hr.append(node('th','',t));head.append(hr);table.append(head);const tb=node('tbody');for(let i=rows.length-1;i>=0;i--){const tr=node('tr'),delta=i?vals[i]-vals[i-1]:null;tr.append(node('td','',rows[i][0].split('-').reverse().join('/')),node('td','',fmt(vals[i])),node('td',delta===null?'hist-muted':tone(delta),delta===null?'—':signed(delta)));tb.append(tr)}table.append(tb);body.append(table,node('p','hist-source','Thay đổi so với mốc ghi nhận liền trước; ngày thiếu dữ liệu không được nội suy. Giá giữ nguyên đơn vị nguồn.'));
- }draw(7);
+ }draw(3);
 }
 
