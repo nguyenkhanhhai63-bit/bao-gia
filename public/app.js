@@ -44,7 +44,7 @@ function recordHistory(products){
   const day=dayKey(), cutoff=Date.parse(day+"T15:30:00+07:00");
   if(now>=cutoff&&!DAILY[day]){
     DAILY[day]={time:now,prices};
-    Object.keys(DAILY).sort().slice(0,-35).forEach(k=>delete DAILY[k]);
+    Object.keys(DAILY).sort().slice(0,-90).forEach(k=>delete DAILY[k]);
     try{localStorage.setItem(DAILY_KEY,JSON.stringify(DAILY))}catch(e){console.warn(e);document.getElementById("dailyFootnote").textContent="Không lưu được mốc giá: bộ nhớ trình duyệt có thể đã đầy.";}
   }
   if(last&&JSON.stringify(last.prices)===JSON.stringify(prices))return;
@@ -64,16 +64,12 @@ function priceChange(model,storage,color,price){
   return {type:delta>0?"up":delta<0?"down":"same",delta};
 }
 function showHistory(model,storage,color){
-  document.getElementById("historyTitle").textContent=`${model} · ${storage} · ${color}`;
+  const displayColor=({blue:'Xanh dương',black:'Đen',white:'Trắng',pink:'Hồng',green:'Xanh lá',gray:'Xám',grey:'Xám',red:'Đỏ',orange:'Cam',purple:'Tím',silver:'Bạc',gold:'Vàng'})[color.trim().toLowerCase()]||color;
+  document.getElementById("historyTitle").textContent=model;
   const target=document.getElementById("historyContent");target.replaceChildren();
   const key=itemKey(model,storage,color);
-  const rows=Object.values(DAILY).sort((a,b)=>a.time-b.time).filter(x=>Object.prototype.hasOwnProperty.call(x.prices,key)).reverse();
-  if(!rows.length){target.textContent="Chưa có lịch sử giá trên thiết bị này."}
-  else{
-    const note=document.createElement("p");note.className="history-note";note.textContent="Mốc giá từ 15h30 mỗi ngày (mới nhất ở trên).";target.append(note);
-    rows.forEach((x,i)=>{const div=document.createElement("div");div.className="history-row";const date=document.createElement("span");date.textContent=new Date(x.time).toLocaleString("vi-VN");const value=document.createElement("strong");value.textContent=formatPrice(x.prices[key]);div.append(date,value);target.append(div)})
-  }
-  if(typeof drawHistory==="function")drawHistory(target,key);
+  const current=ALL_PRODUCTS.find(p=>p.name===model)?.variants.find(v=>v.storage===storage)?.rows.find(r=>r[0]===color)?.[1];
+  drawHistory(target,key,current,storage+' · '+displayColor);
   if(!historyDialog.open)historyDialog.showModal();
 }
 document.getElementById("closeHistory").addEventListener("click",()=>historyDialog.close());

@@ -38,4 +38,32 @@ function saveWatch(){invalidateAnalysis();try{localStorage.setItem(watchKey,JSON
 for(const id of ['analysisSearch','analysisFilter','analysisBrand'])document.getElementById(id).addEventListener(id==='analysisSearch'?'input':'change',()=>scheduleAnalysis());
 function switchTab(analysis){panel.hidden=!analysis;for(const id of ['toolbar','dailyPanel','priceGrid','floatingSearch'])document.getElementById(id).hidden=analysis;document.getElementById('tabAnalysis').setAttribute('aria-pressed',analysis);document.getElementById('tabPrices').setAttribute('aria-pressed',!analysis);renderAnalysis()}
 document.getElementById('tabAnalysis').onclick=()=>switchTab(true);document.getElementById('tabPrices').onclick=()=>switchTab(false);
-function drawHistory(target,key){const wrap=document.createElement('div');target.append(wrap);const select=document.createElement('select');for(const d of [7,14,30])select.add(new Option(d+' ngày',d));wrap.append(select);const chart=document.createElement('div');wrap.append(chart);function draw(){chart.replaceChildren();const rows=Object.entries(DAILY).sort().filter(([d,s])=>d>=dayKey(Number(select.value)-1)&&s.prices[key]!==undefined);if(!rows.length){chart.textContent='Chưa có mốc trong khoảng này';return}const vals=rows.map(([d,s])=>s.prices[key]),lo=Math.min(...vals),hi=Math.max(...vals);const info=document.createElement('p');info.textContent=`Thấp nhất: ${formatPrice(lo)} · Cao nhất: ${formatPrice(hi)} · ${rows.length} mốc`;chart.append(info);const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 340 145');svg.setAttribute('width','100%');const pts=rows.map(([d,s])=>[20+(Number(select.value)-1-Math.round((Date.parse(dayKey())-Date.parse(d))/86400000))*300/Math.max(1,Number(select.value)-1),110-(s.prices[key]-lo)*90/Math.max(1,hi-lo)]);const path=document.createElementNS(ns,'polyline');path.setAttribute('points',pts.map(p=>p.join(',')).join(' '));path.setAttribute('fill','none');path.setAttribute('stroke','#16835b');path.setAttribute('stroke-width','2');svg.append(path);pts.forEach(([x,y],i)=>{const dot=document.createElementNS(ns,'circle');dot.setAttribute('cx',x);dot.setAttribute('cy',y);dot.setAttribute('r','3');dot.setAttribute('fill','#16835b');const t=document.createElementNS(ns,'title');t.textContent=rows[i][0]+': '+formatPrice(vals[i]);dot.append(t);svg.append(dot)});chart.append(svg)}select.onchange=draw;draw()}
+function drawHistory(target,key,current,subtitle){
+ const fmt=n=>formatPrice(n); const signed=n=>n===0?'0':(n>0?'↑ +':'↓ −')+fmt(Math.abs(n));
+ const tone=n=>n>0?'hist-up':n<0?'hist-down':'hist-muted';
+ target.append(node('p','hist-sub',subtitle));
+ const hero=node('div','hist-hero');hero.append(node('small','hist-muted','Giá nhập hiện tại'),node('strong','hist-price',current||'Chưa có giá'));target.append(hero);
+ const tabs=node('div','hist-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Khoảng thời gian');target.append(tabs);
+ const body=node('div','hist-body');target.append(body);
+ const buttons=[];
+ for(const d of [7,14,30,90]){const btn=node('button','hist-tab',d+' ngày');btn.type='button';btn.onclick=()=>draw(d);buttons.push([d,btn]);tabs.append(btn)}
+ function draw(days){
+  buttons.forEach(([d,b])=>b.setAttribute('aria-pressed',String(d===days)));body.replaceChildren();
+  const rows=Object.entries(DAILY).sort(([a],[b])=>a.localeCompare(b)).filter(([d,s])=>d>=dayKey(days-1)&&d<=dayKey()&&Number.isFinite(s?.prices?.[key]));
+  const status=document.getElementById('serverStatus')?.textContent||'';
+  body.append(node('p','hist-source',status+' · Mốc 15h30 (giờ Việt Nam)'));
+  if(!rows.length){const empty=node('div','hist-empty');empty.append(node('strong','','Chưa có lịch sử giá'),node('p','','Chưa ghi nhận mốc giá của phiên bản này trong '+days+' ngày. Dữ liệu sẽ xuất hiện khi có mốc thực tế.'));body.append(empty);return}
+  const vals=rows.map(([d,s])=>s.prices[key]),lo=Math.min(...vals),hi=Math.max(...vals),avg=vals.reduce((a,b)=>a+b,0)/vals.length;
+  const cards=node('div','hist-stats');for(const [label,val,cls] of [['Thấp nhất',lo,'hist-down'],['Cao nhất',hi,'hist-up'],['Trung bình',avg,'']]){const card=node('div','hist-stat');card.append(node('small','hist-muted',label),node('strong',cls,fmt(val)));cards.append(card)}body.append(cards);
+  const chart=node('div','hist-chart');chart.append(node('strong','','Biểu đồ biến động giá'));
+  const ns='http://www.w3.org/2000/svg';const el=(tag,attrs,text)=>{const e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));if(text!==undefined)e.textContent=text;return e};
+  const svg=el('svg',{viewBox:'0 0 420 190',role:'img','aria-label':'Biểu đồ giá theo ngày'});const pad=Math.max((hi-lo)*.12,1),min=lo-pad,max=hi+pad;
+  const y=v=>145-(v-min)*125/(max-min);const x=d=>75+(days-1-Math.round((Date.parse(dayKey())-Date.parse(d))/86400000))*330/(days-1);
+  for(let i=0;i<4;i++){const v=min+(max-min)*i/3,yy=y(v);svg.append(el('line',{x1:75,x2:405,y1:yy,y2:yy,stroke:'currentColor',opacity:'.12'}),el('text',{x:68,y:yy+4,'text-anchor':'end',fill:'currentColor','font-size':10},fmt(v)))}
+  for(const n of [days-1,Math.floor((days-1)/2),0]){const d=dayKey(n);svg.append(el('text',{x:x(d),y:170,'text-anchor':n===0?'end':n===days-1?'start':'middle',fill:'currentColor','font-size':10},d.slice(8)+'/'+d.slice(5,7)))}
+  const pts=rows.map(([d,s])=>[x(d),y(s.prices[key])]);if(pts.length>1)svg.append(el('polyline',{points:pts.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#2563eb','stroke-width':2.5,'stroke-linejoin':'round'}));pts.forEach(([x,y],i)=>{const dot=el('circle',{cx:x,cy:y,r:3.5,fill:'#2563eb'});dot.append(el('title',{},rows[i][0]+': '+fmt(vals[i])));svg.append(dot)});chart.append(svg);if(rows.length===1)chart.append(node('small','hist-muted','Mới có 1 mốc giá, chưa đủ để xác định xu hướng.'));body.append(chart);
+  body.append(node('h3','hist-list-title','Lịch sử cập nhật · '+rows.length+' mốc'));
+  const table=node('table','hist-table'),head=node('thead');const hr=node('tr');for(const t of ['Ngày','Giá nhập','Thay đổi'])hr.append(node('th','',t));head.append(hr);table.append(head);const tb=node('tbody');for(let i=rows.length-1;i>=0;i--){const tr=node('tr'),delta=i?vals[i]-vals[i-1]:null;tr.append(node('td','',rows[i][0].split('-').reverse().join('/')),node('td','',fmt(vals[i])),node('td',delta===null?'hist-muted':tone(delta),delta===null?'—':signed(delta)));tb.append(tr)}table.append(tb);body.append(table,node('p','hist-source','Thay đổi so với mốc ghi nhận liền trước; ngày thiếu dữ liệu không được nội suy. Giá giữ nguyên đơn vị nguồn.'));
+ }draw(7);
+}
+
