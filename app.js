@@ -26,29 +26,29 @@ let PRICE_HISTORY=readHistory();
 function readHistory(){try{const v=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");return Array.isArray(v)?v:[]}catch(_){return []}}
 function itemKey(model,mem,color){return JSON.stringify([model.trim().toLowerCase(),mem.trim().toLowerCase(),color.trim().toLowerCase()])}
 function snapshotMap(products){const map={};products.forEach(p=>p.variants.forEach(v=>v.rows.forEach(([c,price])=>{if(price){const n=parsePrice(price);if(n!==null)map[itemKey(p.name,v.storage,c)]=n}})));return map}
+const DAILY_KEY="ps-price-daily-1530-v1";
+function readDaily(){try{return JSON.parse(localStorage.getItem(DAILY_KEY)||"{}")||{}}catch(_){return {}}}
+let DAILY=readDaily();
+function localDay(time){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Ho_Chi_Minh",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(time));}
+function dayKey(days=0){const d=new Date(localDay(Date.now())+"T12:00:00+07:00");d.setTime(d.getTime()-days*86400000);return localDay(d.getTime());}
 function recordHistory(products){
   const prices=snapshotMap(products),now=Date.now(),last=PRICE_HISTORY.at(-1);
-  if(last&&JSON.stringify(last.prices)===JSON.stringify(prices))return;
-  // Không ghi lại các lần tải trùng; giữ mọi lần giá thực sự thay đổi.
-  PRICE_HISTORY.push({time:now,prices});
-  // Giữ bản ghi cuối mỗi ngày và các lần cập nhật gần đây để hạn chế đầy bộ nhớ.
-  if(PRICE_HISTORY.length>HISTORY_LIMIT){
-    const old=PRICE_HISTORY.slice(0,-500),keep=new Map();
-    old.forEach(x=>keep.set(localDay(x.time),x));
-    PRICE_HISTORY=[...keep.values(),...PRICE_HISTORY.slice(-500)];
+  if(!Object.keys(prices).length)return;
+  DAILY=readDaily();
+  const day=dayKey(), cutoff=Date.parse(day+"T15:30:00+07:00");
+  if(now>=cutoff&&!DAILY[day]){
+    DAILY[day]={time:now,prices};
+    Object.keys(DAILY).sort().slice(0,-35).forEach(k=>delete DAILY[k]);
+    try{localStorage.setItem(DAILY_KEY,JSON.stringify(DAILY))}catch(e){console.warn(e);document.getElementById("dailyFootnote").textContent="Không lưu được mốc giá: bộ nhớ trình duyệt có thể đã đầy.";}
   }
-  try{localStorage.setItem(HISTORY_KEY,JSON.stringify(PRICE_HISTORY))}catch(e){console.warn("Không lưu được lịch sử giá",e)}
+  if(last&&JSON.stringify(last.prices)===JSON.stringify(prices))return;
+  PRICE_HISTORY.push({time:now,prices});PRICE_HISTORY=PRICE_HISTORY.slice(-10);
+  try{localStorage.setItem(HISTORY_KEY,JSON.stringify(PRICE_HISTORY))}catch(e){console.warn(e)}
 }
-function localDay(time){const d=new Date(time);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
 function baseline(){
   const period=comparePeriod.value;
-  if(period==="previous")return PRICE_HISTORY.length>=2?PRICE_HISTORY[PRICE_HISTORY.length-2]:null;
-  const today=new Date();today.setHours(0,0,0,0);
-  const days=period==="yesterday"?1:Number(period);
-  const target=new Date(today);target.setDate(target.getDate()-days);
-  const key=localDay(target.getTime());
-  // Lấy giá ghi nhận cuối cùng trong đúng ngày được chọn, không dùng ngày khác thay thế.
-  return [...PRICE_HISTORY].reverse().find(x=>localDay(x.time)===key)||null;
+  if(period==="previous")return PRICE_HISTORY.at(-2)||null;
+  return DAILY[dayKey(period==="yesterday"?1:Number(period))]||null;
 }
 function priceChange(model,storage,color,price){
   if(!price)return {type:"new",delta:null};
@@ -61,10 +61,10 @@ function showHistory(model,storage,color){
   document.getElementById("historyTitle").textContent=`${model} · ${storage} · ${color}`;
   const target=document.getElementById("historyContent");target.replaceChildren();
   const key=itemKey(model,storage,color);
-  const rows=PRICE_HISTORY.filter(x=>Object.prototype.hasOwnProperty.call(x.prices,key)).reverse();
+  const rows=Object.values(DAILY).sort((a,b)=>a.time-b.time).filter(x=>Object.prototype.hasOwnProperty.call(x.prices,key)).reverse();
   if(!rows.length){target.textContent="Chưa có lịch sử giá trên thiết bị này."}
   else{
-    const note=document.createElement("p");note.className="history-note";note.textContent="Lịch sử giá ghi nhận trên trình duyệt này (mới nhất ở trên).";target.append(note);
+    const note=document.createElement("p");note.className="history-note";note.textContent="Mốc giá từ 15h30 mỗi ngày (mới nhất ở trên).";target.append(note);
     rows.forEach((x,i)=>{const div=document.createElement("div");div.className="history-row";const date=document.createElement("span");date.textContent=new Date(x.time).toLocaleString("vi-VN");const value=document.createElement("strong");value.textContent=formatPrice(x.prices[key]);div.append(date,value);target.append(div)})
   }
   if(!historyDialog.open)historyDialog.showModal();
@@ -351,10 +351,10 @@ const dailyDetail=document.getElementById("dailyDetail");
 let dailyTab="down";
 function renderDailyDashboard(){
   if(!dailyPanel)return;
-  const today=new Date();today.setHours(0,0,0,0);
-  const yesterday=new Date(today);yesterday.setDate(yesterday.getDate()-1);
-  const base=[...PRICE_HISTORY].reverse().find(x=>localDay(x.time)===localDay(yesterday.getTime()));
-  dailyDate.textContent=`${yesterday.toLocaleDateString("vi-VN")} → ${new Date().toLocaleDateString("vi-VN")}`;
+  const days=Number(document.getElementById("dailyPeriod").value);
+  const base=DAILY[dayKey(days)];
+  const stamp=DAILY[dayKey()];
+  dailyDate.textContent=`${dayKey(days)} → ${dayKey()} · ${stamp?"Đã lưu mốc hôm nay lúc "+new Date(stamp.time).toLocaleTimeString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}):"Chưa lưu mốc hôm nay"}`;
   const changed=[];
   if(base){ALL_PRODUCTS.forEach(p=>p.variants.forEach(v=>v.rows.forEach(([color,price])=>{
     const key=itemKey(p.name,v.storage,color);
@@ -371,20 +371,21 @@ function renderDailyDashboard(){
     btn.setAttribute("aria-pressed",String(btn.dataset.dailyTab===dailyTab));
   });
   dailyDetail.replaceChildren();
-  if(!base){const msg=document.createElement("p");msg.className="daily-empty";msg.textContent="Chưa có dữ liệu giá ngày hôm qua trên trình duyệt này. Hệ thống sẽ tự ghi nhận giá từ hôm nay để so sánh vào ngày mai.";dailyDetail.append(msg);return;}
+  if(!base){const msg=document.createElement("p");msg.className="daily-empty";msg.textContent="Chưa có dữ liệu tại đúng mốc ngày đã chọn. Không dùng ngày khác thay thế.";dailyDetail.append(msg);return;}
   const rows=dailyTab==="down"?down:up;
-  if(!rows.length){const msg=document.createElement("p");msg.className="daily-empty";msg.textContent=dailyTab==="down"?"Không có phiên bản nào giảm giá so với hôm qua.":"Không có phiên bản nào tăng giá so với hôm qua.";dailyDetail.append(msg);return;}
+  if(!rows.length){const msg=document.createElement("p");msg.className="daily-empty";msg.textContent=dailyTab==="down"?"Không có phiên bản nào giảm giá so với mốc đã chọn.":"Không có phiên bản nào tăng giá so với mốc đã chọn.";dailyDetail.append(msg);return;}
   const table=document.createElement("table");table.className="daily-table";
   const head=document.createElement("thead");const hr=document.createElement("tr");
-  ["Máy / dung lượng / màu","Hôm qua","Hôm nay","Chênh lệch"].forEach(t=>{const th=document.createElement("th");th.textContent=t;hr.append(th)});head.append(hr);table.append(head);
+  ["Máy / dung lượng / màu","Giá mốc "+dayKey(days),"Giá hiện tại","Chênh lệch",... [1,3,7,14,30].map(d=>d+" ngày")].forEach(t=>{const th=document.createElement("th");th.textContent=t;hr.append(th)});head.append(hr);table.append(head);
   const body=document.createElement("tbody");
   rows.forEach(x=>{const tr=document.createElement("tr");
-    const values=[`${x.model} · ${x.storage} · ${x.color}`,formatPrice(x.before),formatPrice(x.now),`${x.delta<0?"↓ −":"↑ +"}${formatPrice(Math.abs(x.delta))}`];
-    values.forEach((v,i)=>{const td=document.createElement("td");td.textContent=v;if(i===0){td.classList.add("daily-product-name");td.append(makeCopyNameButton(x.model));}if(i===3)td.className=x.delta<0?"daily-decrease":"daily-increase";tr.append(td)});body.append(tr)});
+    const values=[`${x.model} · ${x.storage} · ${x.color}`,formatPrice(x.before),formatPrice(x.now),`${x.delta<0?"↓ −":"↑ +"}${formatPrice(Math.abs(x.delta))}`, ...[1,3,7,14,30].map(d=>{const old=DAILY[dayKey(d)]?.prices[itemKey(x.model,x.storage,x.color)];if(old===undefined)return "—";const diff=x.now-old;return diff===0?"0":(diff<0?"↓ −":"↑ +")+formatPrice(Math.abs(diff));})];
+    values.forEach((v,i)=>{const td=document.createElement("td");td.textContent=v;if(i===0){td.classList.add("daily-product-name");td.append(makeCopyNameButton(x.model));}if(i>=3)td.className=v.startsWith("↓")?"daily-decrease":v.startsWith("↑")?"daily-increase":"";tr.append(td)});body.append(tr)});
   table.append(body);dailyDetail.append(table);
 }
 dailyPanel.querySelectorAll("[data-daily-tab]").forEach(btn=>btn.addEventListener("click",()=>{dailyTab=btn.dataset.dailyTab;renderDailyDashboard()}));
 
+document.getElementById("dailyPeriod").addEventListener("change",renderDailyDashboard);
 function applyFilters(){
   const q=searchInput.value.trim().toLowerCase();
   renderProducts(ALL_PRODUCTS.filter(p=>!q||p.name.toLowerCase().includes(q)));

@@ -7,7 +7,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>Báo giá Siêu Di Động</title>
-  <link rel="stylesheet" href="styles.css?v=20261112-copy3">
+  <link rel="stylesheet" href="styles.css?v=20261211-daily1530">
 </head>
 <body>
   <main class="page">
@@ -35,16 +35,16 @@
       </label>
       <div class="compare-controls">
         <label>Biến động giá <select id="changeFilter"><option value="all">Tất cả</option><option value="up">↑ Tăng giá</option><option value="down">↓ Giảm giá</option><option value="same">Không đổi</option><option value="new">Chưa có dữ liệu so sánh</option></select></label>
-        <label>So với <select id="comparePeriod"><option value="previous">Lần cập nhật trước</option><option value="yesterday">Hôm qua</option><option value="7">7 ngày trước</option><option value="30">30 ngày trước</option></select></label>
+        <label>So với <select id="comparePeriod"><option value="previous">Lần cập nhật trước</option><option value="yesterday">Hôm qua</option><option value="3">3 ngày trước</option><option value="14">14 ngày trước</option><option value="7">7 ngày trước</option><option value="30">30 ngày trước</option></select></label>
         <span id="changeSummary" class="change-summary"></span>
       </div>
     </section>
 
     <section id="dailyPanel" class="daily-panel" aria-label="Biến động giá theo ngày">
-      <div class="daily-heading"><div><h2>BIẾN ĐỘNG GIÁ HÔM NAY</h2><p>So sánh giá gốc cuối ngày hôm qua với giá hiện tại · <span id="dailyDate"></span></p></div></div>
-      <div class="daily-tabs"><button type="button" data-daily-tab="down" class="active" aria-pressed="true" id="dailyDown">↓ 0 giảm giá</button><button type="button" data-daily-tab="up" aria-pressed="false" id="dailyUp">↑ 0 tăng giá</button></div>
+      <div class="daily-heading"><div><h2>BIẾN ĐỘNG GIÁ HÔM NAY</h2><p>So sánh giá gốc tại mốc 15h30 với giá hiện tại · <span id="dailyDate"></span></p></div></div>
+      <label>Mốc so sánh <select id="dailyPeriod"><option value="1">1 ngày trước</option><option value="3">3 ngày trước</option><option value="7">7 ngày trước</option><option value="14">14 ngày trước</option><option value="30">30 ngày trước</option></select></label><div class="daily-tabs"><button type="button" data-daily-tab="down" class="active" aria-pressed="true" id="dailyDown">↓ 0 giảm giá</button><button type="button" data-daily-tab="up" aria-pressed="false" id="dailyUp">↑ 0 tăng giá</button></div>
       <div id="dailyDetail" class="daily-detail"></div>
-      <p class="daily-footnote">Theo dõi riêng từng tên máy, dung lượng và màu. Lịch sử lưu trên trình duyệt này; không đồng bộ giữa các thiết bị.</p>
+      <p id="dailyFootnote" class="daily-footnote">Mốc lưu tại lần tải thành công đầu tiên từ 15h30 (giờ Việt Nam). Cần mở trang để ghi nhận; ngày bỏ lỡ không có dữ liệu. Lịch sử lưu riêng trên trình duyệt.</p>
     </section>
 
     <section id="priceGrid" class="price-grid">
@@ -73,7 +73,7 @@
     </footer>
   </main>
 
-  <script src="config.js?v=20261112-copy3"></script>
-  <script src="app.js?v=20261112-copy3"></script>
+  <script src="config.js?v=20261211-daily1530"></script>
+  <script src="app.js?v=20261211-daily1530"></script>
 </body>
 </html>

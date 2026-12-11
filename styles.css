@@ -576,3 +576,4 @@ body.dark .daily-panel{background:#192333;border-color:#334155}body.dark .daily-
 .copy-name-btn:hover,.copy-name-btn:focus-visible{color:inherit;border-color:currentColor;}
 .daily-product-name{user-select:text;-webkit-user-select:text;}
 .daily-product-name .copy-name-btn{margin-left:6px;}
+.daily-detail{overflow-x:auto}.daily-table{min-width:850px}.daily-table td{white-space:nowrap}#dailyPeriod{margin:8px;padding:6px}
