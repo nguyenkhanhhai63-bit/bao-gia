@@ -11,12 +11,26 @@ function orderUpdate(){
  document.getElementById('orderTotal').textContent=count+' máy · '+formatPrice(items.reduce((a,x)=>a+x.qty*x.price,0))+' (đơn vị bảng giá)';
  orderMessage.value=items.map(x=>`${x.model} ${x.storage}: ${x.color} ${x.qty}`).join('\n');
  document.getElementById('orderCopy').disabled=!count;
- document.querySelectorAll('.order-add').forEach(b=>{const q=orderCart.get(b.dataset.key)?.qty||0;b.textContent=q?'Order · '+q:'+ Order';b.classList.toggle('selected',!!q)});
+ document.querySelectorAll('.order-stepper').forEach(syncOrderStepper);
  orderRows.replaceChildren();
  for(const x of items){const row=document.createElement('div');row.className='order-row';const info=document.createElement('div');const name=document.createElement('strong');name.textContent=x.model;const detail=document.createElement('small');detail.textContent=x.storage+' · '+x.color+' · '+formatPrice(x.price);info.append(name,detail);const controls=document.createElement('div');controls.className='order-controls';for(const [label,delta] of [['−',-1],['+',1],['Xóa',0]]){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{if(!delta||x.qty+delta<=0)orderCart.delete(x.key);else x.qty+=delta;orderUpdate()};if(delta===1){const n=document.createElement('span');n.textContent=x.qty;controls.append(n)}controls.append(b)}row.append(info,controls);orderRows.append(row)}
  if(!count)orderRows.textContent='Chưa chọn máy. Bấm + Order trên bảng giá.';
 }
-function makeOrderButton(model,storage,color,price){const b=document.createElement('button');b.type='button';b.className='order-add';b.dataset.key=orderKey(model,storage,color);const q=orderCart.get(b.dataset.key)?.qty||0;b.textContent=q?'Order · '+q:'+ Order';b.classList.toggle('selected',!!q);b.addEventListener('click',e=>{e.stopPropagation();orderAdd(model,storage,color,price)});b.addEventListener('keydown',e=>e.stopPropagation());return b;}
+function syncOrderStepper(w){
+ const q=orderCart.get(w.dataset.key)?.qty||0;
+ w.querySelector('.order-minus').disabled=!q;
+ w.querySelector('.order-qty').textContent=q;
+ w.classList.toggle('selected',!!q);
+}
+function makeOrderButton(model,storage,color,price){
+ const w=document.createElement('div');w.className='order-stepper';w.dataset.key=orderKey(model,storage,color);
+ const minus=document.createElement('button'),plus=document.createElement('button'),n=document.createElement('span');
+ minus.type=plus.type='button';minus.className='order-minus';plus.className='order-plus';n.className='order-qty';
+ minus.textContent='−';plus.textContent='+';minus.setAttribute('aria-label','Giảm số lượng Order');plus.setAttribute('aria-label','Tăng số lượng Order');n.setAttribute('aria-label','Số lượng Order');
+ minus.onclick=e=>{e.stopPropagation();const x=orderCart.get(w.dataset.key);if(!x)return;if(x.qty<=1)orderCart.delete(x.key);else x.qty--;orderUpdate();};
+ plus.onclick=e=>{e.stopPropagation();orderAdd(model,storage,color,price);};
+ w.addEventListener('click',e=>e.stopPropagation());w.addEventListener('keydown',e=>e.stopPropagation());w.append(minus,n,plus);syncOrderStepper(w);return w;
+}
 document.getElementById('orderOpen').onclick=()=>{orderUpdate();orderDialog.showModal()};
 document.getElementById('orderClose').onclick=()=>orderDialog.close();
 document.getElementById('orderClear').onclick=()=>{if(orderCart.size&&confirm('Xóa toàn bộ giỏ Order?')){orderCart.clear();orderUpdate()}};
