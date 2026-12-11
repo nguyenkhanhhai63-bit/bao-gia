@@ -1,0 +1,13 @@
+name = "ps-price-analysis"
+main = "worker.mjs"
+compatibility_date = "2026-11-29"
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+[triggers]
+crons = ["30 8 * * *"]
+[[d1_databases]]
+binding = "DB"
+database_name = "ps-price-history"
+database_id = "REPLACE_WITH_D1_ID"

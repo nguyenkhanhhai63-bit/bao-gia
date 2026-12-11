@@ -1,0 +1,5 @@
+1. npx wrangler d1 create ps-price-history
+2. Copy database_id into wrangler.toml.
+3. npx wrangler d1 execute ps-price-history --remote --file=schema.sql
+4. npx wrangler deploy
+Cron 08:30 UTC = 15:30 Vietnam. First snapshot on next scheduled run. No historical backfill. For existing noibo worker serving /bao-gia/, merge capture, scheduled handler and /bao-gia/api/price-history route into existing worker and add DB binding and cron; do not overwrite other routes. Copy public files into existing bao-gia directory. Protect history endpoint with same access policy as internal website. Watchlist/targets remain local browser. Alerts appear in analysis tab, not push notifications. Source values retain original units. If source updates after cron, snapshot may reflect prior prices; check source update timing. 

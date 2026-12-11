@@ -73,6 +73,7 @@ function showHistory(model,storage,color){
     const note=document.createElement("p");note.className="history-note";note.textContent="Mốc giá từ 15h30 mỗi ngày (mới nhất ở trên).";target.append(note);
     rows.forEach((x,i)=>{const div=document.createElement("div");div.className="history-row";const date=document.createElement("span");date.textContent=new Date(x.time).toLocaleString("vi-VN");const value=document.createElement("strong");value.textContent=formatPrice(x.prices[key]);div.append(date,value);target.append(div)})
   }
+  if(typeof drawHistory==="function")drawHistory(target,key);
   if(!historyDialog.open)historyDialog.showModal();
 }
 document.getElementById("closeHistory").addEventListener("click",()=>historyDialog.close());
@@ -457,9 +458,11 @@ async function refreshData(){
 
     ALL_PRODUCTS=buildProducts(data);
     recordHistory(ALL_PRODUCTS);
+    await syncServerHistory();
     applyFilters();
     renderDailyDashboard();
     saveCache(ALL_PRODUCTS);
+    if(typeof renderAnalysis==="function")renderAnalysis();
 
     const now=new Date();
     priceDate.textContent=`PS / BÁO GIÁ NGÀY: ${now.toLocaleDateString("vi-VN")}`;
@@ -514,3 +517,5 @@ themeToggle.addEventListener("change",()=>{
 
 window.addEventListener("resize",applyFilters);
 setInterval(refreshData,AUTO_REFRESH_MS);
+
+async function syncServerHistory(){const status=document.getElementById('serverStatus');try{const r=await fetch(new URL('api/price-history',new URL('.',location.href)),{cache:'no-store'});if(!r.ok)throw Error(r.status);const data=await r.json();if(!data.days||typeof data.days!=='object')throw Error('invalid');DAILY=data.days;status.textContent='Lịch sử dùng chung trên máy chủ · '+Object.keys(DAILY).length+' ngày';document.getElementById('dailyFootnote').textContent='Mốc máy chủ 15h30 giờ Việt Nam. Ngày thiếu dữ liệu không được nội suy.'}catch(e){status.textContent='Chưa kết nối lịch sử máy chủ; đang dùng lịch sử riêng trên trình duyệt.'}}
