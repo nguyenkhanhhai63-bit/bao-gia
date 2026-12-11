@@ -490,9 +490,10 @@ if(!hasCache){
 }
 refreshData();
 
+let priceSearchFrame=0;
 searchInput.addEventListener("input",()=>{
-  applyFilters();
-  updateSuggestions();
+  cancelAnimationFrame(priceSearchFrame);
+  priceSearchFrame=requestAnimationFrame(()=>{applyFilters();updateSuggestions();});
 });
 searchInput.addEventListener("focus",updateSuggestions);
 document.addEventListener("click",e=>{
