@@ -569,3 +569,10 @@ body.dark .toolbar{
 .daily-empty{font-size:13px;color:#64748b;padding:12px 0}.daily-footnote{margin:12px 0 0}
 body.dark .daily-panel{background:#192333;border-color:#334155}body.dark .daily-table td,body.dark .daily-table th{border-color:#334155}
 @media(max-width:600px){.daily-panel{padding:12px}.daily-tabs button{flex:1;padding:10px 6px;font-size:12px}.daily-table{font-size:12px}}
+
+/* Copy tên sản phẩm, không ảnh hưởng thao tác mở/đóng thẻ. */
+.product-name{flex:1;min-width:0;cursor:text;user-select:text;-webkit-user-select:text;}
+.copy-name-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--muted);font:inherit;font-size:18px;cursor:pointer;vertical-align:middle;}
+.copy-name-btn:hover,.copy-name-btn:focus-visible{color:inherit;border-color:currentColor;}
+.daily-product-name{user-select:text;-webkit-user-select:text;}
+.daily-product-name .copy-name-btn{margin-left:6px;}

@@ -201,6 +201,27 @@ function isMobile(){
   return window.matchMedia("(max-width:900px)").matches;
 }
 
+function makeCopyNameButton(model){
+  const btn=document.createElement("button");
+  btn.type="button"; btn.className="copy-name-btn";
+  btn.textContent="⧉"; btn.title="Copy tên sản phẩm";
+  btn.setAttribute("aria-label",`Copy tên ${model}`);
+  btn.addEventListener("click",async e=>{
+    e.stopPropagation();
+    try{
+      if(navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(model);
+      else {
+        const field=document.createElement("textarea");field.value=model;
+        field.style.cssText="position:fixed;left:-9999px;top:0";document.body.append(field);
+        try{field.select();if(!document.execCommand("copy"))throw new Error("copy failed");}finally{field.remove();}
+      }
+      btn.textContent="✓";btn.title="Đã copy";
+    }catch(err){btn.textContent="!";btn.title="Không copy được, hãy chọn tên để sao chép";}
+    setTimeout(()=>{btn.textContent="⧉";btn.title="Copy tên sản phẩm";},1500);
+  });
+  return btn;
+}
+
 function renderProductCard(product){
   const card=document.createElement("article");
   card.className="product-card";
@@ -219,8 +240,9 @@ function renderProductCard(product){
   chevron.className="chevron";
   chevron.textContent="⌄";
 
-  header.append(name,chevron);
-  header.addEventListener("click",()=>{
+  header.append(name,makeCopyNameButton(product.name),chevron);
+  header.addEventListener("click",e=>{
+    if(e.target.closest(".product-name") || window.getSelection()?.toString())return;
     if(isMobile())card.classList.toggle("mobile-open");
     else card.classList.toggle("collapsed");
   });
@@ -358,7 +380,7 @@ function renderDailyDashboard(){
   const body=document.createElement("tbody");
   rows.forEach(x=>{const tr=document.createElement("tr");
     const values=[`${x.model} · ${x.storage} · ${x.color}`,formatPrice(x.before),formatPrice(x.now),`${x.delta<0?"↓ −":"↑ +"}${formatPrice(Math.abs(x.delta))}`];
-    values.forEach((v,i)=>{const td=document.createElement("td");td.textContent=v;if(i===3)td.className=x.delta<0?"daily-decrease":"daily-increase";tr.append(td)});body.append(tr)});
+    values.forEach((v,i)=>{const td=document.createElement("td");td.textContent=v;if(i===0){td.classList.add("daily-product-name");td.append(makeCopyNameButton(x.model));}if(i===3)td.className=x.delta<0?"daily-decrease":"daily-increase";tr.append(td)});body.append(tr)});
   table.append(body);dailyDetail.append(table);
 }
 dailyPanel.querySelectorAll("[data-daily-tab]").forEach(btn=>btn.addEventListener("click",()=>{dailyTab=btn.dataset.dailyTab;renderDailyDashboard()}));
