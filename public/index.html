@@ -7,7 +7,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>Báo giá Siêu Di Động</title>
-  <link rel="stylesheet" href="styles.css?v=20261211-dashboard-v4">
+  <link rel="stylesheet" href="styles.css?v=20261211-order-v1">
 </head>
 <body>
   <main class="page">
@@ -74,7 +74,10 @@
     </footer>
   </main>
 
-  <script src="config.js?v=20261211-dashboard-v4"></script>
-  <script src="app.js?v=20261211-dashboard-v4"></script>
-<script src="analysis.js?v=20261211-dashboard-v4"></script></body>
+  <button id="orderOpen" class="order-fab" type="button">Giỏ Order · <span id="orderCount">0</span></button>
+  <dialog id="orderDialog" class="order-dialog"><div class="order-head"><h2>Giỏ Order</h2><button id="orderClose" type="button">Đóng</button></div><div id="orderRows"></div><strong id="orderTotal"></strong><label for="orderMessage">Tin nhắn gửi nguồn (không kèm giá)</label><textarea id="orderMessage" readonly rows="5"></textarea><div class="order-actions"><button id="orderCopy" type="button">Copy tin nhắn</button><button id="orderClear" type="button">Xóa giỏ</button></div><small id="orderStatus" aria-live="polite"></small></dialog>
+  <script src="config.js?v=20261211-order-v1"></script>
+  <script src="app.js?v=20261211-order-v1"></script>
+<script src="order.js?v=20261211-order-v1"></script>
+<script src="analysis.js?v=20261211-order-v1"></script></body>
 </html>

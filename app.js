@@ -285,6 +285,7 @@ function renderProductCard(product){
         cell.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();showHistory(product.name,variant.storage,color)}});
       }
       cell.prepend(colorLine,priceEl);
+      if(price && typeof makeOrderButton === "function") cell.append(makeOrderButton(product.name,variant.storage,color,price));
       colors.appendChild(cell);
     });
 
