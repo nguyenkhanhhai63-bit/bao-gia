@@ -8,6 +8,12 @@ const onlyPriced = document.getElementById("onlyPriced");
 const suggestions = document.getElementById("suggestions");
 const floatingSearch = document.getElementById("floatingSearch");
 const toolbar = document.getElementById("toolbar");
+const showAllMobile = document.getElementById("showAllMobile");
+try{showAllMobile.checked=localStorage.getItem("ps-mobile-show-all")==="1";}catch(_){}
+showAllMobile.addEventListener("change",()=>{
+  try{localStorage.setItem("ps-mobile-show-all",showAllMobile.checked?"1":"0");}catch(_){}
+  grid.querySelectorAll(".mobile-default-collapsed").forEach(card=>card.classList.toggle("mobile-open",showAllMobile.checked));
+});
 
 let ALL_PRODUCTS = [];
 let REFRESHING = false;
@@ -201,33 +207,12 @@ function isMobile(){
   return window.matchMedia("(max-width:900px)").matches;
 }
 
-function makeCopyNameButton(model){
-  const btn=document.createElement("button");
-  btn.type="button"; btn.className="copy-name-btn";
-  btn.textContent="⧉"; btn.title="Copy tên sản phẩm";
-  btn.setAttribute("aria-label",`Copy tên ${model}`);
-  btn.addEventListener("click",async e=>{
-    e.stopPropagation();
-    try{
-      if(navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(model);
-      else {
-        const field=document.createElement("textarea");field.value=model;
-        field.style.cssText="position:fixed;left:-9999px;top:0";document.body.append(field);
-        try{field.select();if(!document.execCommand("copy"))throw new Error("copy failed");}finally{field.remove();}
-      }
-      btn.textContent="✓";btn.title="Đã copy";
-    }catch(err){btn.textContent="!";btn.title="Không copy được, hãy chọn tên để sao chép";}
-    setTimeout(()=>{btn.textContent="⧉";btn.title="Copy tên sản phẩm";},1500);
-  });
-  return btn;
-}
-
 function renderProductCard(product){
   const card=document.createElement("article");
   card.className="product-card";
   card.dataset.model=product.name;
 
-  if(isMobile())card.classList.add("mobile-default-collapsed");
+  if(isMobile()){card.classList.add("mobile-default-collapsed");card.classList.toggle("mobile-open",showAllMobile.checked);}
 
   const header=document.createElement("div");
   header.className="product-header";
@@ -240,9 +225,9 @@ function renderProductCard(product){
   chevron.className="chevron";
   chevron.textContent="⌄";
 
-  header.append(name,makeCopyNameButton(product.name),chevron);
+  header.append(name,chevron);
   header.addEventListener("click",e=>{
-    if(e.target.closest(".product-name") || window.getSelection()?.toString())return;
+    if(window.getSelection()?.toString())return;
     if(isMobile())card.classList.toggle("mobile-open");
     else card.classList.toggle("collapsed");
   });
@@ -380,7 +365,7 @@ function renderDailyDashboard(){
   const body=document.createElement("tbody");
   rows.forEach(x=>{const tr=document.createElement("tr");
     const values=[`${x.model} · ${x.storage} · ${x.color}`,formatPrice(x.before),formatPrice(x.now),`${x.delta<0?"↓ −":"↑ +"}${formatPrice(Math.abs(x.delta))}`, ...[1,3,7,14,30].map(d=>{const old=DAILY[dayKey(d)]?.prices[itemKey(x.model,x.storage,x.color)];if(old===undefined)return "—";const diff=x.now-old;return diff===0?"0":(diff<0?"↓ −":"↑ +")+formatPrice(Math.abs(diff));})];
-    values.forEach((v,i)=>{const td=document.createElement("td");td.textContent=v;if(i===0){td.classList.add("daily-product-name");td.append(makeCopyNameButton(x.model));}if(i>=3)td.className=v.startsWith("↓")?"daily-decrease":v.startsWith("↑")?"daily-increase":"";tr.append(td)});body.append(tr)});
+    values.forEach((v,i)=>{const td=document.createElement("td");td.textContent=v;if(i===0){td.classList.add("daily-product-name");}if(i>=3)td.className=v.startsWith("↓")?"daily-decrease":v.startsWith("↑")?"daily-increase":"";tr.append(td)});body.append(tr)});
   table.append(body);dailyDetail.append(table);
 }
 dailyPanel.querySelectorAll("[data-daily-tab]").forEach(btn=>btn.addEventListener("click",()=>{dailyTab=btn.dataset.dailyTab;renderDailyDashboard()}));
