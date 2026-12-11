@@ -7,7 +7,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>Báo giá Siêu Di Động</title>
-  <link rel="stylesheet" href="styles.css?v=20261211-mobileprices">
+  <link rel="stylesheet" href="styles.css?v=20261211-dashboard-v3">
 </head>
 <body>
   <main class="page">
@@ -23,7 +23,7 @@
       </label>
     </header>
 
-    <nav class="analysis-nav"><button id="tabPrices" aria-pressed="true">Bảng giá</button><button id="tabAnalysis" aria-pressed="false">Phân tích giá nhập</button></nav><section id="analysisPanel" hidden><h2>Phân tích giá nhập</h2><p id="serverStatus">Đang kiểm tra lịch sử máy chủ...</p><p id="analysisSummary"></p><input id="analysisSearch" placeholder="Tìm máy, dung lượng, màu"><select id="analysisFilter"><option value="all">Tất cả</option><option value="down">Giảm giá</option><option value="up">Tăng giá</option><option value="low">Thấp nhất 30 ngày</option><option value="trend">Giảm liên tục</option><option value="watch">Đang theo dõi</option><option value="target">Đạt giá mục tiêu</option></select><div id="analysisResults"></div></section><section id="toolbar" class="toolbar">
+    <nav class="analysis-nav"><button id="tabPrices" aria-pressed="true">Bảng giá</button><button id="tabAnalysis" aria-pressed="false">Phân tích giá nhập</button></nav><section id="analysisPanel" hidden><h2>Phân tích giá nhập</h2><p id="serverStatus">Đang kiểm tra lịch sử máy chủ...</p><div id="analysisSummary" class="analysis-summary"></div><div class="analysis-controls"><input id="analysisSearch" placeholder="Tìm máy, dung lượng, màu"><select id="analysisFilter"><option value="all">Tất cả</option><option value="down">Giảm giá</option><option value="up">Tăng giá</option><option value="low">Thấp nhất 30 ngày</option><option value="trend">Giảm liên tục</option><option value="watch">Đang theo dõi</option><option value="target">Đạt giá mục tiêu</option></select><select id="analysisBrand" aria-label="Hãng"><option value="all">Tất cả hãng</option></select></div><div id="analysisResults"></div></section><section id="toolbar" class="toolbar">
       <div class="search-wrap">
         <input id="searchInput" class="search-input" type="search" placeholder="Tìm tên máy..." autocomplete="off">
         <div id="suggestions" class="suggestions"></div>
@@ -74,7 +74,7 @@
     </footer>
   </main>
 
-  <script src="config.js?v=20261211-mobileprices"></script>
-  <script src="app.js?v=20261211-mobileprices"></script>
-<script src="analysis.js?v=1"></script></body>
+  <script src="config.js?v=20261211-dashboard-v3"></script>
+  <script src="app.js?v=20261211-dashboard-v3"></script>
+<script src="analysis.js?v=20261211-dashboard-v3"></script></body>
 </html>
